@@ -472,7 +472,21 @@ public class BuildingUtils {
         }
     }
 
+    private static net.minecraft.nbt.CompoundTag findTagForRelativePos(ArrayList<TagPos> teData, BlockPos relativePos) {
+        if (teData == null || teData.isEmpty()) return null;
+        for (TagPos tagPos : teData) {
+            if (tagPos.pos.equals(relativePos)) {
+                return tagPos.tag;
+            }
+        }
+        return null;
+    }
+
     public static UUID build(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems) {
+        return build(level, player, blockPosList, lookingAt, gadget, needItems, null);
+    }
+
+    public static UUID build(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, ArrayList<TagPos> teData) {
         UUID buildUUID = UUID.randomUUID();
         FakeRenderingWorld fakeRenderingWorld = new FakeRenderingWorld(level, blockPosList, lookingAt);
         DimBlockPos boundPos = GadgetNBT.getBoundPos(gadget);
@@ -488,7 +502,13 @@ public class BuildingUtils {
             if (gadget.getItem() instanceof GadgetBuilding && needItems && !pos.state.canSurvive(level, blockPos.offset(lookingAt)))
                 continue; //Don't do this validation for copy/paste
             if (pos.state.getFluidState().isEmpty()) { //Check for items
-                List<ItemStack> neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
+                List<ItemStack> neededItems;
+                net.minecraft.nbt.CompoundTag cableTag = findTagForRelativePos(teData, pos.pos);
+                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(cableTag)) {
+                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(cableTag);
+                } else {
+                    neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
+                }
                 if (!player.isCreative() && needItems) { //Check if player has needed items before using energy -- a real check happens again in ServerTicks
                     if (!removeStacksFromInventory(player, neededItems, true, boundPos, direction))
                         continue; //Continue to the next position
@@ -513,10 +533,17 @@ public class BuildingUtils {
             }
             ServerTickHandler.addToMap(buildUUID, new StatePos(fakeRenderingWorld.getBlockStateWithoutReal(pos.pos), pos.pos), level, GadgetNBT.getRenderTypeByte(gadget), player, needItems, false, gadget, ServerBuildList.BuildType.BUILD, true, lookingAt);
         }
+        if (teData != null && !teData.isEmpty()) {
+            ServerTickHandler.addTEData(buildUUID, teData);
+        }
         return buildUUID;
     }
 
     public static UUID exchange(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, boolean returnItems) {
+        return exchange(level, player, blockPosList, lookingAt, gadget, needItems, returnItems, null);
+    }
+
+    public static UUID exchange(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, boolean returnItems, ArrayList<TagPos> teData) {
         UUID buildUUID = UUID.randomUUID();
         FakeRenderingWorld fakeRenderingWorld = new FakeRenderingWorld(level, blockPosList, lookingAt);
         DimBlockPos boundPos = GadgetNBT.getBoundPos(gadget);
@@ -533,7 +560,13 @@ public class BuildingUtils {
             if (gadget.getItem() instanceof GadgetBuilding && needItems && !pos.state.canSurvive(level, blockPos.offset(lookingAt)))
                 continue;  //Don't do this validation for copy/paste
             if (pos.state.getFluidState().isEmpty()) { //Check for items
-                List<ItemStack> neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
+                List<ItemStack> neededItems;
+                net.minecraft.nbt.CompoundTag cableTag = findTagForRelativePos(teData, pos.pos);
+                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(cableTag)) {
+                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(cableTag);
+                } else {
+                    neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
+                }
                 if (!player.isCreative() && needItems && !pos.state.isAir()) { //Check if player has needed items before using energy -- a real check happens again in ServerTicks
                     if (!removeStacksFromInventory(player, neededItems, true, boundPos, direction))
                         continue; //Continue to the next position
@@ -557,6 +590,9 @@ public class BuildingUtils {
                 useEnergy(gadget);
             }
             ServerTickHandler.addToMap(buildUUID, new StatePos(fakeRenderingWorld.getBlockStateWithoutReal(pos.pos), pos.pos), level, GadgetNBT.getRenderTypeByte(gadget), player, needItems, returnItems, gadget, ServerBuildList.BuildType.EXCHANGE, true, lookingAt);
+        }
+        if (teData != null && !teData.isEmpty()) {
+            ServerTickHandler.addTEData(buildUUID, teData);
         }
         return buildUUID;
     }

@@ -176,11 +176,21 @@ public class RenderBlockBE extends BlockEntity {
         BlockState adjustedState = Block.updateFromNeighbourShapes(realBlock, level, getBlockPos()); //Ensure double chests are placed as single chests if only 1 chest available in copy/paste, for example, or fixes fences
         level.setBlockAndUpdate(this.getBlockPos(), adjustedState);
         if (blockEntityData != null) {
-            BlockEntity newBE = level.getBlockEntity(this.getBlockPos());
-            try {
-                newBE.load(blockEntityData);
-            } catch (Exception e) {
-                System.out.println("Failed to restore tile data for block at: " + this.getBlockPos() + " with NBT: " + blockEntityData + ". Consider adding it to the blacklist");
+            if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
+                    && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(blockEntityData)) {
+                try {
+                    com.direwolf20.buildinggadgets2.integration.AE2CableHelper.restoreCableBus(level, this.getBlockPos(), blockEntityData, null);
+                } catch (Exception e) {
+                    System.out.println("Failed to restore AE2 cable data at: " + this.getBlockPos() + " with NBT: " + blockEntityData);
+                    e.printStackTrace();
+                }
+            } else {
+                BlockEntity newBE = level.getBlockEntity(this.getBlockPos());
+                try {
+                    newBE.load(blockEntityData);
+                } catch (Exception e) {
+                    System.out.println("Failed to restore tile data for block at: " + this.getBlockPos() + " with NBT: " + blockEntityData + ". Consider adding it to the blacklist");
+                }
             }
         }
     }

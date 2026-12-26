@@ -89,6 +89,10 @@ public class StatePos {
 
             if (tags && tagMap.get(statePos.pos) != null) {
                 CompoundTag tempTag = tagMap.get(statePos.pos);
+                if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
+                        && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(tempTag)) {
+                    tempTag = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.rotate90Degrees(tempTag);
+                }
                 tagMap.remove(statePos.pos);
                 tagMap.put(newPos, tempTag);
             }

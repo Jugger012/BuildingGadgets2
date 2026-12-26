@@ -71,6 +71,18 @@ public class ServerBuildList {
         }
     }
 
+    public CompoundTag peekTagForPos(BlockPos pos) {
+        CompoundTag compoundTag = new CompoundTag();
+        if (teData == null || teData.isEmpty()) return compoundTag;
+        BlockPos blockPos = pos.subtract(lookingAt);
+        for (TagPos data : teData) {
+            if (data.pos.equals(blockPos)) {
+                return data.tag;
+            }
+        }
+        return compoundTag;
+    }
+
     public CompoundTag getTagForPos(BlockPos pos) {
         CompoundTag compoundTag = new CompoundTag();
         if (teData == null || teData.isEmpty()) return compoundTag;

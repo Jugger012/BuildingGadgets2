@@ -178,7 +178,7 @@ dependencies {
     // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
 
     //AE2
-    compileOnly "appeng:appliedenergistics2-forge:${ae2_version}:api"
+    compileOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
     runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
     //JEI
     // compile against the JEI API but do not include it at runtime

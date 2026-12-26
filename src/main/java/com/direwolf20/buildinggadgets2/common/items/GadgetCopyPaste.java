@@ -8,6 +8,7 @@ import com.direwolf20.buildinggadgets2.util.GadgetNBT;
 import com.direwolf20.buildinggadgets2.util.GadgetUtils;
 import com.direwolf20.buildinggadgets2.util.context.ItemActionContext;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
+import com.direwolf20.buildinggadgets2.util.datatypes.TagPos;
 import com.direwolf20.buildinggadgets2.util.modes.Copy;
 import com.direwolf20.buildinggadgets2.util.modes.Paste;
 import net.minecraft.ChatFormatting;
@@ -80,12 +81,14 @@ public class GadgetCopyPaste extends BaseGadget {
             UUID uuid = GadgetNBT.getUUID(gadget);
             BG2Data bg2Data = BG2Data.get(Objects.requireNonNull(context.player().level().getServer()).overworld());
             ArrayList<StatePos> buildList = bg2Data.getCopyPasteList(uuid, false);
+            ArrayList<TagPos> storedTeData = bg2Data.peekTEMap(uuid);
+            ArrayList<TagPos> teDataCopy = storedTeData != null ? new ArrayList<>(storedTeData) : null;
             UUID buildUUID;
             boolean replace = GadgetNBT.getPasteReplace(gadget);
             if (!replace)
-                buildUUID = BuildingUtils.build(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true);
+                buildUUID = BuildingUtils.build(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, teDataCopy);
             else
-                buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, false);
+                buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, false, teDataCopy);
 
             GadgetUtils.addToUndoList(context.level(), gadget, new ArrayList<>(), buildUUID);
             //GadgetNBT.clearAnchorPos(gadget);
@@ -123,6 +126,21 @@ public class GadgetCopyPaste extends BaseGadget {
         GadgetNBT.setCopyUUID(gadget); //This UUID will be used to determine if the copy/paste we are rendering from the cache is old or not.
         BG2Data bg2Data = BG2Data.get(Objects.requireNonNull(context.player().level().getServer()).overworld());
         bg2Data.addToCopyPaste(uuid, buildList);
+        ArrayList<TagPos> ae2TagList = new ArrayList<>();
+        if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()) {
+            net.minecraft.core.BlockPos copyStart = GadgetNBT.getCopyStartPos(gadget);
+            if (!copyStart.equals(GadgetNBT.nullPos)) {
+                for (StatePos statePos : buildList) {
+                    if (statePos.state.isAir()) continue;
+                    net.minecraft.core.BlockPos worldPos = copyStart.offset(statePos.pos);
+                    net.minecraft.nbt.CompoundTag cableTag = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.captureCableBus(context.level(), worldPos);
+                    if (cableTag != null) {
+                        ae2TagList.add(new TagPos(cableTag, statePos.pos));
+                    }
+                }
+            }
+        }
+        bg2Data.addToTEMap(uuid, ae2TagList);
         context.player().displayClientMessage(Component.translatable("buildinggadgets2.messages.copyblocks", buildList.size()), true);
     }
 
