@@ -177,11 +177,11 @@ public class RenderBlockBE extends BlockEntity {
         level.setBlockAndUpdate(this.getBlockPos(), adjustedState);
         if (blockEntityData != null) {
             if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
-                    && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(blockEntityData)) {
+                    && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2Tag(blockEntityData)) {
                 try {
                     com.direwolf20.buildinggadgets2.integration.AE2CableHelper.restoreCableBus(level, this.getBlockPos(), blockEntityData, null);
                 } catch (Exception e) {
-                    System.out.println("Failed to restore AE2 cable data at: " + this.getBlockPos() + " with NBT: " + blockEntityData);
+                    System.out.println("Failed to restore AE2 data at: " + this.getBlockPos() + " with NBT: " + blockEntityData);
                     e.printStackTrace();
                 }
             } else {

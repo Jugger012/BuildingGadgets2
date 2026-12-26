@@ -53,15 +53,21 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
 
         //drawParticle(blockentity, renderState);
 
+        ModelData modelData = ModelData.EMPTY;
+        if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
+                && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(blockentity.blockEntityData)) {
+            modelData = com.direwolf20.buildinggadgets2.integration.AE2CableRenderHelper.buildModelData(blockentity.blockEntityData, null, null);
+        }
+
         BlockRenderDispatcher blockrendererdispatcher = Minecraft.getInstance().getBlockRenderer();
         BakedModel ibakedmodel = blockrendererdispatcher.getBlockModel(renderState);
         boolean isNormalRender = false;
         for (Direction direction : Direction.values()) {
-            if (!ibakedmodel.getQuads(renderState, direction, RandomSource.create(), ModelData.EMPTY, null).isEmpty()) {
+            if (!ibakedmodel.getQuads(renderState, direction, RandomSource.create(), modelData, null).isEmpty()) {
                 isNormalRender = true;
                 break;
             }
-            if (!ibakedmodel.getQuads(renderState, null, RandomSource.create(), ModelData.EMPTY, null).isEmpty()) {
+            if (!ibakedmodel.getQuads(renderState, null, RandomSource.create(), modelData, null).isEmpty()) {
                 isNormalRender = true;
             }
         }
@@ -69,21 +75,21 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
         ModelBlockRenderer modelBlockRenderer = new ModelBlockRenderer(blockColors);
 
         if (blockentity.renderType == 0)
-            renderGrow(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender);
+            renderGrow(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender, modelData);
         else if (blockentity.renderType == 1)
-            renderFade(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, modelBlockRenderer, isNormalRender, blockentity);
+            renderFade(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, modelBlockRenderer, isNormalRender, blockentity, modelData);
         else if (blockentity.renderType == 2 || blockentity.renderType == 3 || blockentity.renderType == 4) {
             boolean adjustUV = blockentity.renderType != 2; //3 and 4 get their UV adjusted
             boolean bottomUp = blockentity.renderType == 4; //4 is bottom up, 3 is not, and 2 this doesn't apply
-            renderSquished(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender, adjustUV, bottomUp);
+            renderSquished(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender, adjustUV, bottomUp, modelData);
         } else if (blockentity.renderType == 5)
-            renderSquishedSnap(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, modelBlockRenderer, isNormalRender, blockentity);
+            renderSquishedSnap(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, modelBlockRenderer, isNormalRender, blockentity, modelData);
         else
-            renderGrow(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender); //Fallback in case something weird happens!
+            renderGrow(level, pos, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, scale, renderState, ibakedmodel, blockrendererdispatcher, modelBlockRenderer, isNormalRender, modelData); //Fallback in case something weird happens!
 
     }
 
-    public void renderGrow(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, BlockRenderDispatcher blockrendererdispatcher, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender) {
+    public void renderGrow(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, BlockRenderDispatcher blockrendererdispatcher, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, ModelData modelData) {
         matrixStackIn.pushPose();
         VertexConsumer builder = bufferIn.getBuffer(RenderType.cutout());
         matrixStackIn.translate((1 - scale) / 2, (1 - scale) / 2, (1 - scale) / 2);
@@ -91,9 +97,9 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
 
         if (renderState.getFluidState().isEmpty()) {
             if (isNormalRender)
-                modelBlockRenderer.tesselateBlock(level, ibakedmodel, renderState, pos, matrixStackIn, builder, false, RandomSource.create(), renderState.getSeed(pos), combinedOverlayIn, ModelData.EMPTY, null);
+                modelBlockRenderer.tesselateBlock(level, ibakedmodel, renderState, pos, matrixStackIn, builder, false, RandomSource.create(), renderState.getSeed(pos), combinedOverlayIn, modelData, null);
             else
-                blockrendererdispatcher.renderSingleBlock(renderState, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, ModelData.EMPTY, null);
+                blockrendererdispatcher.renderSingleBlock(renderState, matrixStackIn, bufferIn, combinedLightsIn, combinedOverlayIn, modelData, null);
         } else {
             RenderFluidBlock.renderFluidBlock(renderState, level, pos, matrixStackIn, builder, true);
         }
@@ -101,7 +107,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
         matrixStackIn.popPose();
     }
 
-    public void renderSquished(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, BlockRenderDispatcher blockrendererdispatcher, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, boolean adjustUV, boolean bottomUp) {
+    public void renderSquished(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, BlockRenderDispatcher blockrendererdispatcher, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, boolean adjustUV, boolean bottomUp, ModelData modelData) {
         matrixStackIn.pushPose();
         VertexConsumer builder = renderState.isSolidRender(level, pos) ? bufferIn.getBuffer(OurRenderTypes.RenderBlockBackface) : bufferIn.getBuffer(OurRenderTypes.RenderBlockFadeNoCull);
 
@@ -123,7 +129,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
             if (isNormalRender) {
                 ModelBlockRenderer.AmbientOcclusionFace modelblockrenderer$ambientocclusionface = new ModelBlockRenderer.AmbientOcclusionFace();
                 for (Direction direction : Direction.values()) {
-                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, ModelData.EMPTY, null);
+                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, modelData, null);
                     if (!list.isEmpty()) {
                         TextureAtlasSprite sprite = list.get(0).getSprite();
                         chunksConsumer.setSprite(sprite);
@@ -132,7 +138,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
                         modelBlockRenderer.renderModelFaceAO(level, renderState, pos, matrixStackIn, chunksConsumer, list, afloat, bitset, modelblockrenderer$ambientocclusionface, combinedOverlayIn);
                     }
                 }
-                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, ModelData.EMPTY, null);
+                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, modelData, null);
                 if (!list.isEmpty()) {
                     TextureAtlasSprite sprite = list.get(0).getSprite();
                     chunksConsumer.setSprite(sprite);
@@ -146,7 +152,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
         matrixStackIn.popPose();
     }
 
-    public void renderFade(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, RenderBlockBE thisBlockEntity) {
+    public void renderFade(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, RenderBlockBE thisBlockEntity, ModelData modelData) {
         VertexConsumer builder = renderState.isSolidRender(level, pos) ? bufferIn.getBuffer(OurRenderTypes.RenderBlockFade) : bufferIn.getBuffer(OurRenderTypes.RenderBlockFadeNoCull);
         scale = Mth.lerp(scale, 0.25f, 1f);
         DireVertexConsumer direVertexConsumer = new DireVertexConsumer(builder, scale);
@@ -161,7 +167,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
                 ModelBlockRenderer.AmbientOcclusionFace modelblockrenderer$ambientocclusionface = new ModelBlockRenderer.AmbientOcclusionFace();
                 for (Direction direction : Direction.values()) {
                     randomSource.setSeed(renderState.getSeed(pos));
-                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, ModelData.EMPTY, null);
+                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, modelData, null);
                     if (!list.isEmpty()) {
                         blockpos$mutableblockpos.setWithOffset(pos, direction);
                         BlockEntity blockEntity = level.getBlockEntity(pos.relative(direction));
@@ -176,7 +182,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
                     }
                 }
                 randomSource.setSeed(renderState.getSeed(pos));
-                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, ModelData.EMPTY, null);
+                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, modelData, null);
                 if (!list.isEmpty()) {
                     modelBlockRenderer.renderModelFaceAO(level, renderState, pos, matrixStackIn, direVertexConsumer, list, afloat, bitset, modelblockrenderer$ambientocclusionface, combinedOverlayIn);
                 }
@@ -187,7 +193,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
         }
     }
 
-    public void renderSquishedSnap(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, RenderBlockBE thisRenderBlockBE) {
+    public void renderSquishedSnap(Level level, BlockPos pos, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightsIn, int combinedOverlayIn, float scale, BlockState renderState, BakedModel ibakedmodel, ModelBlockRenderer modelBlockRenderer, boolean isNormalRender, RenderBlockBE thisRenderBlockBE, ModelData modelData) {
         if (!thisRenderBlockBE.shrinking && scale < 0.1f) return;
         matrixStackIn.pushPose();
         VertexConsumer builder = bufferIn.getBuffer(RenderType.cutout());
@@ -212,7 +218,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
             if (isNormalRender) {
                 ModelBlockRenderer.AmbientOcclusionFace modelblockrenderer$ambientocclusionface = new ModelBlockRenderer.AmbientOcclusionFace();
                 for (Direction direction : Direction.values()) {
-                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, ModelData.EMPTY, null);
+                    List<BakedQuad> list = ibakedmodel.getQuads(renderState, direction, randomSource, modelData, null);
                     if (!list.isEmpty()) {
                         TextureAtlasSprite sprite = list.get(0).getSprite();
                         chunksConsumer.setSprite(sprite);
@@ -221,7 +227,7 @@ public class RenderBlockBER implements BlockEntityRenderer<RenderBlockBE> {
                         modelBlockRenderer.renderModelFaceAO(level, renderState, pos, matrixStackIn, chunksConsumer, list, afloat, bitset, modelblockrenderer$ambientocclusionface, combinedOverlayIn);
                     }
                 }
-                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, ModelData.EMPTY, null);
+                List<BakedQuad> list = ibakedmodel.getQuads(renderState, null, randomSource, modelData, null);
                 if (!list.isEmpty()) {
                     TextureAtlasSprite sprite = list.get(0).getSprite();
                     chunksConsumer.setSprite(sprite);

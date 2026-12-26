@@ -504,8 +504,8 @@ public class BuildingUtils {
             if (pos.state.getFluidState().isEmpty()) { //Check for items
                 List<ItemStack> neededItems;
                 net.minecraft.nbt.CompoundTag cableTag = findTagForRelativePos(teData, pos.pos);
-                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(cableTag)) {
-                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(cableTag);
+                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2Tag(cableTag)) {
+                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForAE2Tag(cableTag, pos.state);
                 } else {
                     neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
                 }
@@ -562,8 +562,8 @@ public class BuildingUtils {
             if (pos.state.getFluidState().isEmpty()) { //Check for items
                 List<ItemStack> neededItems;
                 net.minecraft.nbt.CompoundTag cableTag = findTagForRelativePos(teData, pos.pos);
-                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(cableTag)) {
-                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(cableTag);
+                if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2Tag(cableTag)) {
+                    neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForAE2Tag(cableTag, pos.state);
                 } else {
                     neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos.offset(lookingAt), pos.state, player);
                 }

@@ -154,8 +154,8 @@ public class ServerTickHandler {
         CompoundTag peekedTag = serverBuildList.peekTagForPos(blockPos);
         List<ItemStack> neededItems;
         if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
-                && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(peekedTag)) {
-            neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(peekedTag);
+                && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2Tag(peekedTag)) {
+            neededItems = com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForAE2Tag(peekedTag, blockState);
         } else {
             neededItems = GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos, blockState, player);
         }
@@ -269,8 +269,8 @@ public class ServerTickHandler {
                 if (!blockState.isAir()) {
                     CompoundTag peekedTag = serverBuildList.peekTagForPos(blockPos);
                     if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
-                            && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(peekedTag)) {
-                        neededItems.addAll(com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForCable(peekedTag));
+                            && com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2Tag(peekedTag)) {
+                        neededItems.addAll(com.direwolf20.buildinggadgets2.integration.AE2CableHelper.getNeededItemsForAE2Tag(peekedTag, blockState));
                     } else {
                         neededItems.addAll(GadgetUtils.getDropsForBlockState((ServerLevel) level, blockPos, blockState, player));
                     }

@@ -4,6 +4,7 @@ import com.direwolf20.buildinggadgets2.common.network.PacketHandler;
 import com.direwolf20.buildinggadgets2.common.network.packets.PacketRequestCopyData;
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
+import com.direwolf20.buildinggadgets2.util.datatypes.TagPos;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -13,13 +14,24 @@ import java.util.UUID;
 public class BG2DataClient {
     private static final HashMap<UUID, ArrayList<StatePos>> copyPasteLookup = new HashMap<>();
     private static final HashMap<UUID, UUID> copyPasteCache = new HashMap<>();
+    private static final HashMap<UUID, ArrayList<TagPos>> teDataLookup = new HashMap<>();
     public static boolean awaitingUpdate = false;
     public static int updateTimer = 0;
 
     public static void updateLookupFromNBT(UUID gadgetUUID, UUID copyUUID, ArrayList<StatePos> list) {
+        updateLookupFromNBT(gadgetUUID, copyUUID, list, null);
+    }
+
+    public static void updateLookupFromNBT(UUID gadgetUUID, UUID copyUUID, ArrayList<StatePos> list, ArrayList<TagPos> teData) {
         if (copyPasteLookup.containsKey(gadgetUUID))
             copyPasteLookup.remove(gadgetUUID);
         copyPasteLookup.put(gadgetUUID, list); //Store GadgetUUID -> list of blocks
+
+        if (teData != null) {
+            teDataLookup.put(gadgetUUID, teData);
+        } else {
+            teDataLookup.remove(gadgetUUID);
+        }
 
         if (copyPasteCache.containsKey(gadgetUUID))
             copyPasteCache.remove(gadgetUUID);
@@ -53,6 +65,10 @@ public class BG2DataClient {
 
     public static ArrayList<StatePos> getLookupFromUUID(UUID gadgetUUID) {
         return copyPasteLookup.get(gadgetUUID);
+    }
+
+    public static ArrayList<TagPos> getTEDataFromUUID(UUID gadgetUUID) {
+        return teDataLookup.get(gadgetUUID);
     }
 
     public static UUID getCopyUUID(UUID gadgetUUID) {

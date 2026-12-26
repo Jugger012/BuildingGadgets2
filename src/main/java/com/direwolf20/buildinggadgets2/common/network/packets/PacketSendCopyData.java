@@ -45,6 +45,14 @@ public class PacketSendCopyData {
         UUID gadgetUUID = msg.gadgetUUID;
         UUID copyUUID = msg.copyUUID;
         ArrayList<StatePos> statePosList = BG2Data.statePosListFromNBTMapArray(msg.tag);
-        BG2DataClient.updateLookupFromNBT(gadgetUUID, copyUUID, statePosList);
+        ArrayList<com.direwolf20.buildinggadgets2.util.datatypes.TagPos> teDataList = null;
+        if (msg.tag != null && msg.tag.contains("bg2_te_data", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag teList = msg.tag.getList("bg2_te_data", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            teDataList = new ArrayList<>();
+            for (int i = 0; i < teList.size(); i++) {
+                teDataList.add(new com.direwolf20.buildinggadgets2.util.datatypes.TagPos(teList.getCompound(i)));
+            }
+        }
+        BG2DataClient.updateLookupFromNBT(gadgetUUID, copyUUID, statePosList, teDataList);
     }
 }

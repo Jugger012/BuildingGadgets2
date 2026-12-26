@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
 
 public class VBORenderer {
     private static ArrayList<StatePos> statePosCache;
+    private static Map<BlockPos, net.minecraft.nbt.CompoundTag> ae2TagCache = new HashMap<>();
     private static int sortCounter = 0;
     //public static UUID gadgetUUIDCache = UUID.randomUUID(); //The Unique ID of the gadget who's data we're caching. If this differs, it means the player swapped to another gadget
     public static UUID copyPasteUUIDCache = UUID.randomUUID(); //A unique ID of the copy/paste, which we'll use to determine if we need to request an update from the server Its initialized as random to avoid having to null check it
@@ -116,6 +117,7 @@ public class VBORenderer {
 
             //If not, we should update the cache, the UUID, and return true, meaning we need to update the render
             statePosCache = buildList;
+            ae2TagCache = new HashMap<>();
             copyPasteUUIDCache = UUID.randomUUID(); //In case theres an existing copy/Paste render saved, nullify it
             return true;
         } else if (gadget.getItem() instanceof GadgetCopyPaste || gadget.getItem() instanceof GadgetCutPaste) {
@@ -131,6 +133,15 @@ public class VBORenderer {
                 //If we get here, the copy paste we have stored here differs from whats in the client AND the client is up to date, so rebuild!
                 copyPasteUUIDCache = BG2ClientUUID; //Cache the new copyPasteUUID for next cycle
                 statePosCache = BG2DataClient.getLookupFromUUID(gadgetUUID);
+                ae2TagCache = new HashMap<>();
+                ArrayList<com.direwolf20.buildinggadgets2.util.datatypes.TagPos> teData = BG2DataClient.getTEDataFromUUID(gadgetUUID);
+                if (teData != null) {
+                    for (com.direwolf20.buildinggadgets2.util.datatypes.TagPos tagPos : teData) {
+                        if (tagPos.pos != null && tagPos.tag != null) {
+                            ae2TagCache.put(tagPos.pos, tagPos.tag);
+                        }
+                    }
+                }
                 return true; //Need a render update!
             }
         } else { //Not a gadget that needs updates
@@ -151,7 +162,7 @@ public class VBORenderer {
         ModelBlockRenderer modelBlockRenderer = dispatcher.getModelRenderer();
         final RandomSource random = RandomSource.create();
         //Iterate through the state pos cache and start drawing to the VertexBuffers - skip modelRenders(like chests) - include fluids (even though they don't work yet)
-        for (StatePos pos : statePosCache.stream().filter(pos -> isModelRender(pos.state) || !pos.state.getFluidState().isEmpty()).toList()) {
+        for (StatePos pos : statePosCache.stream().filter(pos -> isModelRender(pos.state, pos.pos) || !pos.state.getFluidState().isEmpty()).toList()) {
             BlockState renderState = fakeRenderingWorld.getBlockStateWithoutReal(pos.pos);
             if (renderState.isAir()) continue;
 
@@ -163,23 +174,30 @@ public class VBORenderer {
                 matrix.scale(1.001f, 1.001f, 1.001f); //For Exchanger
             }
 
-            for (RenderType renderType : ibakedmodel.getRenderTypes(renderState, random, ModelData.EMPTY)) {
+            ModelData ae2ModelData = null;
+            if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()) {
+                net.minecraft.nbt.CompoundTag cableTag = ae2TagCache.get(pos.pos);
+                if (com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(cableTag)) {
+                    ae2ModelData = com.direwolf20.buildinggadgets2.integration.AE2CableRenderHelper.buildModelData(cableTag, ae2TagCache, pos.pos);
+                }
+            }
+            ModelData renderModelData = ae2ModelData != null ? ae2ModelData : ModelData.EMPTY;
+
+            for (RenderType renderType : ibakedmodel.getRenderTypes(renderState, random, renderModelData)) {
                 //Flowers render weirdly so we use a custom renderer to make them look better. Glass and Flowers are both cutouts, so we only want this for non-cube blocks
                 if (renderType.equals(RenderType.cutout()) && renderState.getShape(level, pos.pos.offset(renderPos)).equals(Shapes.block()))
                     renderType = RenderType.translucent();
                 DireVertexConsumer direVertexConsumer = new DireVertexConsumer(getBuffer(renderType), transparency);
                 //Use tesselateBlock to skip the block.isModel check - this helps render Create blocks that are both models AND animated
                 if (renderState.getFluidState().isEmpty()) {
-                    //modelBlockRenderer.tesselateBlock(level, ibakedmodel, renderState, pos.pos.offset(renderPos).above(255), matrix, direVertexConsumer, false, random, renderState.getSeed(pos.pos.offset(renderPos)), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, renderType);
                     try {
-                        modelBlockRenderer.tesselateBlock(fakeRenderingWorld, ibakedmodel, renderState, pos.pos.offset(renderPos).above(255), matrix, direVertexConsumer, false, random, renderState.getSeed(pos.pos.offset(renderPos)), OverlayTexture.NO_OVERLAY, ibakedmodel.getModelData(fakeRenderingWorld, pos.pos, renderState, ModelData.EMPTY), renderType);
+                        ModelData finalModelData = ae2ModelData != null ? ae2ModelData : ibakedmodel.getModelData(fakeRenderingWorld, pos.pos, renderState, ModelData.EMPTY);
+                        modelBlockRenderer.tesselateBlock(fakeRenderingWorld, ibakedmodel, renderState, pos.pos.offset(renderPos).above(255), matrix, direVertexConsumer, false, random, renderState.getSeed(pos.pos.offset(renderPos)), OverlayTexture.NO_OVERLAY, finalModelData, renderType);
                     } catch (Exception e) {
                         //System.out.println(e);
                     }
                 } else
                     RenderFluidBlock.renderFluidBlock(renderState, level, pos.pos.offset(renderPos).above(255), matrix, direVertexConsumer, false);
-                //dispatcher.renderLiquid(pos.pos, level, direVertexConsumer, renderState, renderState.getFluidState());
-                //dispatcher.renderBatched(renderState, pos.pos.offset(lookingAt.getBlockPos()), level, matrix, direVertexConsumer, true, RandomSource.create(), ModelData.EMPTY, renderType);
 
             }
             matrix.popPose();
@@ -221,6 +239,16 @@ public class VBORenderer {
     }
 
     public static boolean isModelRender(BlockState state) {
+        return isModelRender(state, null);
+    }
+
+    public static boolean isModelRender(BlockState state, BlockPos localPos) {
+        if (localPos != null && com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()) {
+            net.minecraft.nbt.CompoundTag tag = ae2TagCache.get(localPos);
+            if (com.direwolf20.buildinggadgets2.integration.AE2CableHelper.isAE2CableTag(tag)) {
+                return true;
+            }
+        }
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         BakedModel ibakedmodel = dispatcher.getBlockModel(state);
         for (Direction direction : Direction.values()) {
@@ -308,7 +336,7 @@ public class VBORenderer {
         MyRenderMethods.MultiplyAlphaRenderTypeBuffer multiplyAlphaRenderTypeBuffer = new MyRenderMethods.MultiplyAlphaRenderTypeBuffer(buffersource, 0.5f);
         //If any of the blocks in the render didn't have a model (like chests) we draw them here. This renders AND draws them, so more expensive than caching, but I don't think we have a choice
         fakeRenderingWorld = new FakeRenderingWorld(player.level(), statePosCache, renderPos);
-        for (StatePos pos : statePosCache.stream().filter(pos -> !isModelRender(pos.state)).toList()) {
+        for (StatePos pos : statePosCache.stream().filter(pos -> !isModelRender(pos.state, pos.pos)).toList()) {
             if (pos.state.isAir()) continue;
             matrix.pushPose();
             matrix.translate(-projectedView.x(), -projectedView.y(), -projectedView.z());
