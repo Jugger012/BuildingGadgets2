@@ -37,6 +37,9 @@ public class AE2CableRenderHelper {
 
         try {
             CableBusRenderState renderState = new CableBusRenderState();
+            for (Direction dir : Direction.values()) {
+                renderState.getChannelsOnSide().put(dir, 0);
+            }
             ICablePart centerCable = null;
 
             ListTag partsList = cableTag.getList("parts", Tag.TAG_COMPOUND);
@@ -85,12 +88,8 @@ public class AE2CableRenderHelper {
                 if (part == null) continue;
 
                 renderState.getAttachments().put(side, part.getStaticModels());
-                if (centerCable != null) {
-                    int length = Math.round(part.getCableConnectionLength(centerCableType));
-                    if (length > 0) {
-                        renderState.getAttachmentConnections().put(side, length);
-                    }
-                }
+                int length = centerCable != null ? Math.max(0, Math.round(part.getCableConnectionLength(centerCableType))) : 0;
+                renderState.getAttachmentConnections().put(side, length);
                 ModelData partModelData = part.getModelData();
                 if (partModelData != null && partModelData != ModelData.EMPTY) {
                     renderState.getPartModelData().put(side, partModelData);
