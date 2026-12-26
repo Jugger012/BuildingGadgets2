@@ -1,27 +1,39 @@
-name: Build
+name: Build and Release
 
-# Only push when the `v21.1.1.0`, `v{version}` tag format is pushed, version is prefixed with Minecrafts Major + Minor excluding the 1. for pre 26. versions.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  build-release:
     runs-on: ubuntu-latest
-    if: |
-      !contains(github.event.head_commit.message, '[ciskip]')
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Setup JDK
-        uses: actions/setup-java@v6
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          java-version: '17'
+          distribution: 'temurin'
+
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Build with Gradle
-        run: ./gradlew build publish publishMods
-        env:
-          CURSE_TOKEN: ${{ secrets.CURSE_TOKEN }}
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build jar
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }} (AE2 Cable Copy-Paste Support)
+          generate_release_notes: true
+          files: build/libs/buildinggadgets2-*.jar
